@@ -61,12 +61,14 @@ html, body {
 #dock .sep { flex: 0 0 1px; background: rgba(0, 240, 255, .25); margin: 4px 2px; }
 #swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--cy); box-shadow: 0 0 8px currentColor; display: inline-block; }
 
-#start {
+#start, #help {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at 50% 20%, #0b1b2b 0%, #05070d 70%); padding: 20px; z-index: 5;
   overflow-y: auto; touch-action: pan-y;
 }
-#start[hidden] { display: none; }
+#help { z-index: 6; background: #05070d; }
+#help .actions { margin-top: 20px; }
+#start[hidden], #help[hidden] { display: none; }
 .panel { max-width: 460px; width: 100%; }
 .panel h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: .18em; color: var(--cy); text-shadow: 0 0 18px var(--cy); }
 .panel h1 span { color: var(--mg); }

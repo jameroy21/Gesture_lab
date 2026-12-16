@@ -1,4 +1,4 @@
-import { dist, mid, clamp, OneEuro2, classify, snapShape, bbox, wedgeIndex } from './geom.js';
+import { dist, mid, clamp, OneEuro2, classify, snapShape, bbox, wedgeIndex, pathLength } from './geom.js';
 
 /* ---------- constants ---------- */
 const MP_VER = '0.10.14';
@@ -58,7 +58,7 @@ function save() {
     } catch (e) { /* storage full or blocked: ignore */ }
   }, 300);
 }
-const stripCard = (c) => ({ id: c.id, x: c.x, y: c.y, s: c.s, r: c.r, text: c.text, color: c.color });
+const stripCard = (c) => ({ id: c.id, x: c.x, y: c.y, s: c.s, r: c.r, text: c.text, color: c.color, ink: c.ink });
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(STORE) || 'null');
@@ -128,7 +128,7 @@ const curColor = () => PALETTE[S.color][1];
 /* ---------- canvas sizing ---------- */
 function resize() {
   W = innerWidth; H = innerHeight;
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   for (const c of [cv, ink, overlay]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   ictx.setTransform(dpr, 0, 0, dpr, 0, 0);
   buildOverlay();
@@ -169,8 +169,9 @@ function paintStroke(c, s, glow = true) {
     }
     if (pts.length > 1) c.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
   };
-  c.strokeStyle = s.color; c.lineWidth = s.w;
-  c.shadowColor = s.color; c.shadowBlur = glow ? 16 : 0;
+  c.strokeStyle = s.color;
+  if (glow) { c.lineWidth = s.w; c.shadowColor = s.color; c.shadowBlur = 16; }
+  else { c.globalAlpha = 0.25; c.lineWidth = s.w * 2.6; path(); c.stroke(); c.globalAlpha = 1; c.lineWidth = s.w; }
   path(); c.stroke();
   c.shadowBlur = 0; c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = Math.max(1, s.w * 0.33);
   path(); c.stroke();
@@ -199,17 +200,25 @@ function paintCard(c, card, t, glowBoost = 0) {
   c.translate(card.x, card.y);
   c.rotate(card.r);
   const held = Object.keys(card.holders || {}).length > 0;
-  c.shadowColor = card.color; c.shadowBlur = 14 + glowBoost + (held ? 14 : 0);
   c.fillStyle = 'rgba(4,16,28,0.78)';
-  c.strokeStyle = card.color; c.lineWidth = held ? 2.5 : 1.5;
-  c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.fill(); c.stroke();
-  c.shadowBlur = 0;
+  c.beginPath(); c.rect(-w / 2, -h / 2, w, h); c.fill();
+  c.strokeStyle = card.color; c.globalAlpha = held ? 0.4 : 0.22; c.lineWidth = held ? 9 : 6; c.stroke();
+  c.globalAlpha = 1; c.lineWidth = held ? 2.5 : 1.5; c.stroke();
   c.lineWidth = 3;
   c.beginPath();
   const k = 12 * card.s;
   c.moveTo(-w / 2, -h / 2 + k); c.lineTo(-w / 2, -h / 2); c.lineTo(-w / 2 + k, -h / 2);
   c.moveTo(w / 2 - k, h / 2); c.lineTo(w / 2, h / 2); c.lineTo(w / 2, h / 2 - k);
   c.stroke();
+  if (card.ink) {
+    const k = Math.min((w - 26 * card.s) / Math.max(card.ink.w, 1), (h - 22 * card.s) / Math.max(card.ink.h, 1));
+    c.save(); c.translate(-card.ink.w * k / 2, -card.ink.h * k / 2); c.scale(k, k);
+    c.strokeStyle = '#e8fbff'; c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 3 / k * card.s;
+    for (const st of card.ink.strokes) { c.beginPath(); st.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.stroke(); }
+    c.restore();
+    c.restore();
+    return;
+  }
   c.fillStyle = '#e8fbff';
   const fs = 17 * card.s;
   c.font = `600 ${fs}px ui-monospace, Menlo, Consolas, monospace`;
@@ -252,7 +261,7 @@ function paintLinks(c, t) {
     if (!ca || !cb) continue;
     const g = c.createLinearGradient(ca.x, ca.y, cb.x, cb.y);
     g.addColorStop(0, ca.color); g.addColorStop(1, cb.color);
-    c.strokeStyle = g; c.shadowColor = ca.color; c.shadowBlur = 10;
+    c.strokeStyle = g;
     c.beginPath(); c.moveTo(ca.x, ca.y); c.lineTo(cb.x, cb.y); c.stroke();
   }
   c.restore();
@@ -264,8 +273,8 @@ function paintScene(c, t, forExport) {
   paintLinks(c, t);
   for (const card of S.cards) paintCard(c, card, t);
   if (!forExport) {
-    for (const s of writeBuf) paintStroke(c, s);
-    for (const h of hands.values()) if (h.stroke) paintStroke(c, h.stroke);
+    for (const s of writeBuf) paintStroke(c, s, false);
+    for (const h of hands.values()) if (h.stroke) paintStroke(c, h.stroke, false);
   }
 }
 
@@ -273,7 +282,7 @@ function paintScene(c, t, forExport) {
 function commitStroke(h) {
   const s = h.stroke;
   h.stroke = null;
-  if (!s || s.pts.length < 2) return;
+  if (!s || s.pts.length < 2 || pathLength(s.pts) < 14) return;
   if (s.write) { writeBuf.push(s); lastWriteT = performance.now(); return; }
   if (S.snap) {
     const r = snapShape(s.pts);
@@ -350,10 +359,9 @@ function paintMenu(c, t) {
     c.beginPath(); c.arc(0, 0, R1, a0, a1); c.arc(0, 0, R0, a1, a0, true); c.closePath();
     c.fillStyle = sel ? 'rgba(0,240,255,0.35)' : 'rgba(4,16,28,0.72)';
     c.strokeStyle = sel ? '#00f0ff' : 'rgba(0,240,255,0.4)';
-    c.shadowColor = '#00f0ff'; c.shadowBlur = sel ? 20 : 4;
+    
     c.lineWidth = sel ? 2.5 : 1;
     c.fill(); c.stroke();
-    c.shadowBlur = 0;
     const am = (a0 + a1) / 2, rm = (R0 + R1) / 2;
     c.fillStyle = sel ? '#fff' : '#9fdcec';
     c.font = '700 11px ui-monospace, Menlo, monospace';
@@ -474,7 +482,7 @@ function updateCardHolds() {
       const a = hs[0].pinch, b = hs[1].pinch;
       const d = Math.max(dist(a, b), 30), ang = Math.atan2(b.y - a.y, b.x - a.x);
       if (!card.tw) card.tw = { d0: d, a0: ang, s0: card.s, r0: card.r };
-      card.s = clamp(card.tw.s0 * d / card.tw.d0, 0.5, 3);
+      card.s = clamp(card.tw.s0 * d / card.tw.d0, 0.6, 1.8);
       card.r = card.tw.r0 + (ang - card.tw.a0);
       const m = mid(a, b);
       card.x = m.x; card.y = m.y;
@@ -489,18 +497,23 @@ function tickHand(h, t) {
     if (h.lastG === 'peace' || h.lastG === 'fist') h.dwell = null;
     h.lastG = h.g;
   }
-  const drawing = h.g === 'point' && !menu;
-  const writing = drawing && S.mode === 'write';
-  const inkMode = drawing && S.mode !== 'plan';
-  if (inkMode) {
+  const pointing = h.g === 'point' && !menu;
+  if (pointing) { if (!h.pointSince) h.pointSince = t; h.lastPoint = t; } else h.pointSince = 0;
+  const inkAllowed = S.mode !== 'plan';
+  const writing = S.mode === 'write';
+  if (inkAllowed && pointing && (h.stroke || t - h.pointSince > 110)) {
     if (!h.stroke) {
       h.stroke = { color: writing ? '#9fffe8' : curColor(), w: writing ? 9 : S.brush, pts: [], write: writing };
     }
     const last = h.stroke.pts[h.stroke.pts.length - 1];
     if (!last || dist(last, h.tip) > 2.5) h.stroke.pts.push({ x: h.tip.x, y: h.tip.y });
     if (writing) lastWriteT = t;
-    spawnParticles(h.tip, h.stroke.color, 2);
-  } else if (h.stroke) commitStroke(h);
+    spawnParticles(h.tip, h.stroke.color, 1);
+  } else if (h.stroke) {
+    // brief tracking flicker (point -> other) should not cut the stroke; open palm, fist or pinch ends it
+    const flicker = inkAllowed && !menu && h.g !== 'fist' && h.g !== 'pinch' && h.g !== 'open' && t - (h.lastPoint || 0) < 180;
+    if (flicker) { if (writing) lastWriteT = t; } else commitStroke(h);
+  }
 
   if (h.g === 'fist' && !menu) {
     const r = Math.max(46, h.size * 0.8);
@@ -552,7 +565,7 @@ function paintHand(c, h, t) {
   const col = GCOL[h.g] || '#6f8aa0';
   if (h.lm && !h.virtual) {
     c.save();
-    c.strokeStyle = 'rgba(0,240,255,0.5)'; c.lineWidth = 1.5; c.shadowColor = '#00f0ff'; c.shadowBlur = 8;
+    c.strokeStyle = 'rgba(0,240,255,0.5)'; c.lineWidth = 1.5;
     c.beginPath();
     for (const [a, b] of BONES) { c.moveTo(h.lm[a].x, h.lm[a].y); c.lineTo(h.lm[b].x, h.lm[b].y); }
     c.stroke();
@@ -561,7 +574,7 @@ function paintHand(c, h, t) {
     c.restore();
   }
   c.save();
-  c.strokeStyle = col; c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 14; c.lineWidth = 2;
+  c.strokeStyle = col; c.fillStyle = col; c.lineWidth = 2;
   if (h.g === 'pinch') {
     const r = 12 + 5 * Math.sin(t / 120);
     c.beginPath(); c.arc(h.pinch.x, h.pinch.y, r, 0, 7); c.stroke();
@@ -599,7 +612,7 @@ function paintHand(c, h, t) {
 /* ---------- camera + detection ---------- */
 async function startCamera() {
   stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: S.facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false,
+    video: { facingMode: S.facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false,
   });
   video.srcObject = stream;
   await video.play();
@@ -664,8 +677,8 @@ function virtualHand(id, p, t) {
   updateHand('ptr' + id, { g, pinching: g === 'pinch', lm: null, size: 120, tip: p, pinch: p, palm: p }, t, true);
 }
 function editCard(card) {
-  const v = prompt('Card text', card.text);
-  if (v !== null && v.trim()) { card.text = v.trim().slice(0, 80); card.fresh = false; save(); }
+  const v = prompt('Type text for this card', card.text);
+  if (v !== null && v.trim()) { card.text = v.trim().slice(0, 80); card.fresh = false; delete card.ink; save(); }
 }
 
 /* ---------- voice ---------- */
@@ -732,29 +745,45 @@ async function convertWriting() {
   writeBuf = [];
   const all = strokes.flatMap((s) => s.pts);
   const bb = bbox(all);
-  const w = await loadOcr();
-  if (!w) { toast('OCR NEEDS INTERNET ONCE'); ocrBusy = false; return; }
-  toast('READING...');
-  const pad = 40;
-  const sc = clamp(150 / Math.max(bb.h, 40), 0.6, 3);
-  const c = document.createElement('canvas');
-  c.width = Math.round((bb.w + pad * 2) * sc);
-  c.height = Math.round((bb.h + pad * 2) * sc);
-  const x = c.getContext('2d');
-  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-  x.strokeStyle = '#000'; x.lineCap = 'round'; x.lineJoin = 'round';
-  x.lineWidth = Math.max(8, 10 * sc);
-  for (const s of strokes) {
-    x.beginPath();
-    s.pts.forEach((p, i) => { const px = (p.x - bb.x0 + pad) * sc, py = (p.y - bb.y0 + pad) * sc; i ? x.lineTo(px, py) : x.moveTo(px, py); });
-    x.stroke();
+  if (Math.max(bb.w, bb.h) < 60) { ocrBusy = false; return toast('TOO SMALL, WRITE BIGGER'); }
+  const inkCard = () => {
+    const card = addCard(bb.cx, bb.cy, '');
+    card.ink = { w: Math.max(bb.w, 1), h: Math.max(bb.h, 1), strokes: strokes.map((st) => st.pts.map((p) => [p.x - bb.x0, p.y - bb.y0])) };
+    save();
+    return card;
+  };
+  const w = tessWorker || (await loadOcr());
+  let text = '', conf = 0;
+  if (w) {
+    toast('READING...');
+    const pad = 40;
+    const sc = clamp(150 / Math.max(bb.h, 40), 0.6, 3);
+    const c = document.createElement('canvas');
+    c.width = Math.round((bb.w + pad * 2) * sc);
+    c.height = Math.round((bb.h + pad * 2) * sc);
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.strokeStyle = '#000'; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.lineWidth = Math.max(6, 0.07 * Math.max(bb.h * sc, 60));
+    for (const s of strokes) {
+      x.beginPath();
+      s.pts.forEach((p, i) => { const px = (p.x - bb.x0 + pad) * sc, py = (p.y - bb.y0 + pad) * sc; i ? x.lineTo(px, py) : x.moveTo(px, py); });
+      x.stroke();
+    }
+    try {
+      const { data } = await w.recognize(c);
+      text = (data.text || '').replace(/[^\w\s.,!?'&+\-:/@#%]/g, '').replace(/\s+/g, ' ').trim();
+      conf = data.confidence || 0;
+    } catch (e) { text = ''; }
   }
-  try {
-    const { data } = await w.recognize(c);
-    const text = (data.text || '').replace(/[^\w\s.,!?'&+\-:/@#%]/g, '').replace(/\s+/g, ' ').trim();
-    if (text) { const card = addCard(bb.cx, bb.cy, text.slice(0, 80)); toast('READ: ' + text.slice(0, 20).toUpperCase()); card.fresh = false; }
-    else toast('COULD NOT READ. WRITE BIGGER');
-  } catch (e) { toast('OCR FAILED'); }
+  const alnum = (text.match(/[A-Za-z0-9]/g) || []).length;
+  if (text && conf >= 60 && alnum >= Math.max(1, text.length * 0.7)) {
+    addCard(bb.cx, bb.cy, text.slice(0, 80));
+    toast('READ: ' + text.slice(0, 20).toUpperCase());
+  } else {
+    inkCard();
+    toast('SAVED AS HANDWRITTEN NOTE');
+  }
   ocrBusy = false;
 }
 
@@ -779,8 +808,8 @@ async function savePng() {
 }
 async function copyPlan() {
   if (!S.cards.length) return toast('NO CARDS YET');
-  const name = (id) => S.cards.find((c) => c.id === id)?.text || '?';
-  const md = ['# Plan', '', ...S.cards.map((c) => '- ' + c.text), '', '## Links', ...(S.links.length ? S.links.map(([a, b]) => `- ${name(a)} <-> ${name(b)}`) : ['- none'])].join('\n');
+  const name = (id) => S.cards.find((c) => c.id === id)?.text || '(handwritten note)';
+  const md = ['# Plan', '', ...S.cards.map((c) => '- ' + (c.text || '(handwritten note)')), '', '## Links', ...(S.links.length ? S.links.map(([a, b]) => `- ${name(a)} <-> ${name(b)}`) : ['- none'])].join('\n');
   try { await navigator.clipboard.writeText(md); toast('PLAN COPIED'); } catch (e) { prompt('Copy your plan', md); }
 }
 
@@ -879,6 +908,8 @@ $('#b-mic').onclick = toggleMic;
 $('#b-flip').onclick = flipCamera;
 $('#b-png').onclick = savePng;
 $('#b-txt').onclick = copyPlan;
+$('#b-help').onclick = () => { $('#help').hidden = false; };
+$('#help-close').onclick = () => { $('#help').hidden = true; };
 $('#go-cam').onclick = () => enter(true);
 $('#go-touch').onclick = () => enter(false);
 addEventListener('resize', resize);
