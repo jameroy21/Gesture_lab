@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#05070d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Gesture Lab</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="stage"></canvas>
+
+  <div id="hud" hidden>
+    <div id="topbar">
+      <div class="brand">GESTURE<span>//</span>LAB</div>
+      <div id="readout"></div>
+      <div id="fps">-- FPS</div>
+    </div>
+    <div id="hint"></div>
+    <div id="toast"></div>
+    <nav id="dock">
+      <button data-mode="draw" class="tab">DRAW</button>
+      <button data-mode="plan" class="tab">PLAN</button>
+      <button data-mode="write" class="tab">WRITE</button>
+      <span class="sep"></span>
+      <button id="b-color" title="Next color"><i id="swatch"></i>COLOR</button>
+      <button id="b-undo">UNDO</button>
+      <button id="b-clear">CLEAR</button>
+      <button id="b-snap" class="toggle">SNAP</button>
+      <button id="b-mic" class="toggle">MIC</button>
+      <button id="b-flip">FLIP</button>
+      <button id="b-png">PNG</button>
+      <button id="b-txt">COPY PLAN</button>
+    </nav>
+  </div>
+
+  <section id="start">
+    <div class="panel">
+      <h1>GESTURE<span>//</span>LAB</h1>
+      <p class="tag">Draw, write and plan in the air. Your hands are the interface.</p>
+      <ul class="cheat">
+        <li><b>POINT</b> index finger up to draw or write</li>
+        <li><b>PINCH</b> thumb and index to grab a card</li>
+        <li><b>PINCH + HOLD</b> stay still to open the radial menu</li>
+        <li><b>TWO HANDS PINCH</b> one card to scale and rotate</li>
+        <li><b>PEACE HOLD</b> create a card (plan mode)</li>
+        <li><b>FIST</b> erase strokes, or hold to delete a card</li>
+        <li><b>VOICE</b> with mic on, say a color, a mode, "undo", "clear", or dictate a card</li>
+      </ul>
+      <div class="actions">
+        <button id="go-cam" class="primary">ENTER WITH CAMERA</button>
+        <button id="go-touch">TOUCH MODE (NO CAMERA)</button>
+      </div>
+      <p class="fine">Hand tracking runs on your device. Video never leaves the phone.</p>
+      <p id="start-msg" class="fine"></p>
+    </div>
+  </section>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
