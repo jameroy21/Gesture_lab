@@ -1,4 +1,5 @@
 import { dist, mid, clamp, OneEuro2, classify, snapShape, bbox, wedgeIndex, pathLength } from './geom.js';
+import { WorkshopHands } from './workshop.js';
 
 /* ---------- constants ---------- */
 const MP_VER = '0.10.14';
@@ -15,9 +16,10 @@ const VOICE_COLORS = { cyan: 0, blue: 0, magenta: 1, pink: 1, green: 2, lime: 2,
 const MENU = ['DRAW', 'PLAN', 'WRITE', 'COLOR', 'UNDO', 'CLEAR', 'SAVE', 'FLIP'];
 const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const HINTS = {
-  draw: 'POINT to draw  |  FIST to erase  |  PINCH-HOLD for menu',
-  plan: 'PEACE-hold to create a card  |  PINCH to grab  |  two hands PINCH to scale + rotate  |  FIST-hold to delete',
+  draw: 'POINT to draw  |  FIST to erase  |  PINCH and hold for menu',
+  plan: 'Hold PEACE to create a card  |  PINCH to grab  |  two hands PINCH to scale and rotate  |  hold FIST to delete',
   write: 'WRITE BIG in the air with your index finger, then pause to convert to a card',
+  workshop: '',
 };
 const STORE = 'gesturelab.v1';
 const CARD_W = 190, CARD_H = 104;
@@ -48,6 +50,8 @@ const ink = document.createElement('canvas');
 const ictx = ink.getContext('2d');
 const overlay = document.createElement('canvas');
 const video = $('#cam');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const shop = new WorkshopHands({ frame: $('#ws-frame'), canvas: $('#ws-hands'), hint: $('#ws-hint'), bones: BONES });
 
 /* ---------- persistence + undo ---------- */
 function save() {
@@ -104,11 +108,20 @@ function toast(msg) {
   toastT = setTimeout(() => el.classList.remove('on'), 1600);
 }
 function setMode(m) {
+  if (m === 'workshop' || S.mode === 'workshop') {
+    // finish anything a hand was doing before the other side takes over
+    menu = null;
+    for (const k of [...hands.keys()]) dropHand(k);
+    shop.reset();
+  }
   S.mode = m;
+  $('#workshop').hidden = m !== 'workshop';
+  $('#hud').classList.toggle('away', m === 'workshop');
+  if (m === 'workshop') shop.open();
   document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.mode === m));
   $('#hint').textContent = HINTS[m];
   if (m === 'write') loadOcr();
-  toast(m.toUpperCase() + ' MODE');
+  if (m !== 'workshop') toast(m.toUpperCase() + ' MODE');
 }
 function nextColor() {
   S.color = (S.color + 1) % PALETTE.length;
@@ -135,6 +148,7 @@ function resize() {
   redrawInk();
 }
 function buildOverlay() {
+  // vignette and scanlines sit in the page as a still layer, so no frame has to repaint them
   const o = overlay.getContext('2d');
   o.setTransform(dpr, 0, 0, dpr, 0, 0);
   o.clearRect(0, 0, W, H);
@@ -541,6 +555,7 @@ function tickHand(h, t) {
 
 /* ---------- particles ---------- */
 function spawnParticles(p, color, n) {
+  if (calm.matches) return;
   for (let i = 0; i < n; i++) {
     if (particles.length > 260) particles.shift();
     particles.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 90, vy: (Math.random() - 0.5) * 90 - 20, life: 1, color });
@@ -618,6 +633,8 @@ async function startCamera() {
   await video.play();
   S.cameraOn = true;
   S.mirror = S.facing === 'user';
+  document.body.classList.add('cam');
+  document.body.classList.toggle('mirror', S.mirror);
 }
 async function loadLandmarker() {
   const mp = await import(MP_URL);
@@ -637,12 +654,17 @@ async function flipCamera() {
   try { await startCamera(); toast(S.facing === 'user' ? 'FRONT CAMERA' : 'BACK CAMERA'); }
   catch (e) { S.facing = S.facing === 'user' ? 'environment' : 'user'; await startCamera().catch(() => {}); toast('CANNOT SWITCH CAMERA'); }
 }
-let lastVT = -1;
+let lastVT = -1, detectCost = 0, nextDetect = 0, handSeen = 0;
 function detect(t) {
-  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT) return;
+  if (!landmarker || video.readyState < 2 || video.currentTime === lastVT || t < nextDetect) return;
   lastVT = video.currentTime;
   let r;
+  const t0 = performance.now();
   try { r = landmarker.detectForVideo(video, t); } catch (e) { return; }
+  // tracking may use about half of the time at most, so drawing stays smooth on slow phones
+  detectCost += (performance.now() - t0 - detectCost) * 0.2;
+  if (r.landmarks?.length) handSeen = t;
+  nextDetect = t + Math.max(Math.min(detectCost * 1.8, detectCost + 60), S.mode === 'workshop' ? 40 : 0, t - handSeen > 2000 ? 100 : 0) - 4;
   const seen = new Set();
   (r.landmarks || []).forEach((lm, i) => {
     const label = (r.handedness?.[i]?.[0]?.categoryName) || 'H' + i;
@@ -701,8 +723,11 @@ function toggleMic() {
 function handleVoice(raw) {
   const text = raw.trim();
   const low = text.toLowerCase();
+  if (S.mode === 'workshop' && shop.voice(low)) return;
   const word = (w) => new RegExp('\\b' + w + '\\b').test(low);
   if (low.split(/\s+/).length <= 4) {
+    if (word('workshop')) return setMode('workshop');
+    if (S.mode === 'workshop' && !word('draw') && !word('plan') && !word('write')) return;
     if (word('undo')) return undo();
     if (word('clear') || word('clean')) return clearAll();
     if (word('save') || word('export')) return savePng();
@@ -814,16 +839,23 @@ async function copyPlan() {
 }
 
 /* ---------- main loop ---------- */
-let lastT = 0, fpsN = 0, fpsT = 0, roT = 0;
+function fitVideo() {
+  V.vw = video.videoWidth; V.vh = video.videoHeight;
+  V.s = Math.max(W / V.vw, H / V.vh);
+  V.dx = (W - V.vw * V.s) / 2; V.dy = (H - V.vh * V.s) / 2;
+}
+let lastT = 0, fpsN = 0, fpsT = 0, roT = 0, raf = 0;
 function frame(t) {
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
   const dt = Math.min((t - lastT) / 1000, 0.1);
   lastT = t;
   fpsN++;
   if (t - fpsT > 800) { $('#fps').textContent = Math.round((fpsN * 1000) / (t - fpsT)) + ' FPS'; fpsN = 0; fpsT = t; }
 
   if (S.started) detect(t);
-  for (const [k, h] of [...hands]) if (!h.virtual && t - h.lastSeen > 220) dropHand(k);
+  for (const [k, h] of [...hands]) if (!h.virtual && t - h.lastSeen > Math.max(220, detectCost * 4)) dropHand(k); // slow phones get longer between looks
+  if (S.cameraOn && video.readyState >= 2) fitVideo();
+  if (S.mode === 'workshop') { shop.update(hands, t, S.cameraOn && !!landmarker); return; }
   for (const h of hands.values()) tickHand(h, t);
   updateCardHolds();
   if (S.mode === 'write' && writeBuf.length && t - lastWriteT > 1400 && ![...hands.values()].some((h) => h.stroke)) convertWriting();
@@ -831,19 +863,13 @@ function frame(t) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   if (S.cameraOn && video.readyState >= 2) {
-    V.vw = video.videoWidth; V.vh = video.videoHeight;
-    V.s = Math.max(W / V.vw, H / V.vh);
-    V.dx = (W - V.vw * V.s) / 2; V.dy = (H - V.vh * V.s) / 2;
-    ctx.save();
-    if (S.mirror) { ctx.translate(W, 0); ctx.scale(-1, 1); }
-    ctx.drawImage(video, V.dx, V.dy, V.vw * V.s, V.vh * V.s);
-    ctx.restore();
+    // the video element itself is the backdrop (see style.css), the canvas only dims it
     ctx.fillStyle = 'rgba(2,6,14,0.5)';
     ctx.fillRect(0, 0, W, H);
   } else {
     ctx.fillStyle = '#05070d'; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(0,240,255,0.07)'; ctx.lineWidth = 1;
-    const gs = 44, off = (t / 60) % gs;
+    const gs = 44, off = calm.matches ? 0 : (t / 60) % gs;
     ctx.beginPath();
     for (let x = -gs + off; x < W; x += gs) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
     for (let y = -gs + off; y < H; y += gs) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
@@ -862,7 +888,6 @@ function frame(t) {
     ctx.save(); ctx.globalAlpha = 0.22; ctx.strokeStyle = '#9fffe8'; ctx.setLineDash([8, 10]);
     ctx.beginPath(); ctx.moveTo(40, H * 0.5); ctx.lineTo(W - 40, H * 0.5); ctx.stroke(); ctx.restore();
   }
-  ctx.drawImage(overlay, 0, 0, W, H);
 
   if (t - roT > 120) {
     roT = t;
@@ -872,7 +897,7 @@ function frame(t) {
 }
 
 /* ---------- boot ---------- */
-async function enter(withCamera) {
+async function enter(withCamera, mode = 'draw') {
   const msg = $('#start-msg');
   msg.textContent = '';
   load();
@@ -893,10 +918,10 @@ async function enter(withCamera) {
   $('#hud').hidden = false;
   S.started = true;
   syncSwatch();
-  setMode('draw');
+  setMode(mode);
   redrawInk();
   try { await navigator.wakeLock?.request('screen'); } catch (e) { /* not supported */ }
-  if (!landmarker) toast(S.cameraOn ? 'TRACKER NOT LOADED, TOUCH WORKS' : 'TOUCH MODE');
+  if (!landmarker && mode !== 'workshop') toast(S.cameraOn ? 'TRACKER NOT LOADED, TOUCH WORKS' : 'TOUCH MODE');
 }
 
 document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
@@ -912,14 +937,24 @@ $('#b-help').onclick = () => { $('#help').hidden = false; };
 $('#help-close').onclick = () => { $('#help').hidden = true; };
 $('#go-cam').onclick = () => enter(true);
 $('#go-touch').onclick = () => enter(false);
+$('#go-shop').onclick = () => enter(true, 'workshop');
+$('#go-shop-touch').onclick = () => enter(false, 'workshop');
+$('#ws-back').onclick = () => setMode('draw');
 addEventListener('resize', resize);
 addEventListener('orientationchange', () => setTimeout(resize, 250));
+overlay.id = 'veil';
+cv.after(overlay);
 resize();
-requestAnimationFrame(frame);
+raf = requestAnimationFrame(frame);
+// no camera tracking and no drawing while the tab is hidden
+document.addEventListener('visibilitychange', () => {
+  cancelAnimationFrame(raf);
+  if (!document.hidden) raf = requestAnimationFrame((t) => { lastT = t; frame(t); });
+});
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
 // test hook: lets automated tests feed synthetic hands through the real pipeline
-window.__gl = { S, V, hands, updateHand, handFromLandmarks, setMode, enter, get menu() { return menu; }, get writeBuf() { return writeBuf; } };
+window.__gl = { S, V, hands, updateHand, handFromLandmarks, setMode, enter, shop, handleVoice, get menu() { return menu; }, get writeBuf() { return writeBuf; } };

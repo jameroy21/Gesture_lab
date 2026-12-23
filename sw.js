@@ -1,6 +1,6 @@
 // Cache the app shell, and cache the hand model + wasm after first load so it works offline later.
-const CACHE = 'gesture-lab-v2';
-const SHELL = ['./', 'index.html', 'style.css', 'js/app.js', 'js/geom.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'gesture-lab-v3';
+const SHELL = ['./', 'index.html', 'style.css', 'js/app.js', 'js/geom.js', 'js/workshop.js', 'workshop/index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
