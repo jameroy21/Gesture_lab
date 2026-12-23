@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Workshop</title>
+<meta name="claude:search" content="An interactive portfolio told as a night in a workshop. Scan a model city of data, turn it into a blue hologram, strip it down to one insight, build a machine under amber light and ignite a triangular core. Ends on the portfolio of Jame Roy, BI and Data Analyst, with three projects to tap.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06080c">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #06080c;
+  --blue: #6fd0ff;
+  --amber: #ffb454;
+  --accent: var(--blue);
+  --ink: #ffffff;
+  --soft: #b9c6d2;
+  --plate: #111923;
+  --line: #2c4356;
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 17px/1.4 "Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%;
+}
+body.warm { --accent: var(--amber); --plate: #1d150c; --line: #5a4021; --soft: #dccdb9; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+header {
+  position: fixed; inset: 0 0 auto 0; pointer-events: none;
+  padding: calc(var(--st) + 10px) calc(var(--sr) + 16px) 0 calc(var(--sl) + 16px);
+}
+#bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+#bar i { height: 5px; border-radius: 3px; background: #26313c; overflow: hidden; }
+#bar i::after {
+  content: ""; display: block; height: 100%; border-radius: 3px; background: var(--accent);
+  transform: scaleX(0); transform-origin: left; transition: transform .6s, background .6s;
+}
+#bar i.on::after { transform: none; }
+.tools { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.tools button {
+  pointer-events: auto; min-height: 48px; padding: 0 14px; border-radius: 12px; font-size: 16px;
+  background: rgba(12, 17, 24, .82); border: 1px solid var(--line);
+}
+#calm { display: flex; align-items: center; gap: 9px; }
+#calm i { width: 30px; height: 18px; border-radius: 9px; background: #3a4652; padding: 3px; flex: none; }
+#calm i::after { content: ""; display: block; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+#calm[aria-pressed=true] i { background: var(--accent); }
+#calm[aria-pressed=true] i::after { transform: translateX(12px); background: #06121b; }
+#title { margin-top: 12px; display: flex; justify-content: space-between; align-items: flex-start; }
+h1 { margin: 0; font-size: 30px; line-height: 1.1; font-weight: 600; }
+#title p { margin: 2px 0 0; color: var(--soft); font-size: 16px; }
+#count { text-align: right; color: var(--soft); font-size: 16px; line-height: 1.2; }
+#count b { display: block; color: var(--ink); font-size: 34px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; }
+#status {
+  margin: 10px 0 0; min-height: 80px; color: var(--accent);
+  font: 15px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+#status div { animation: show .3s; }
+body.folio #title { justify-content: center; text-align: center; }
+body.folio h1 { font-size: 38px; }
+body.folio #title p { font-size: 18px; color: var(--ink); }
+
+#panel {
+  position: fixed; left: 0; right: 0; bottom: 0; margin: auto; max-width: 592px;
+  padding: 0 calc(var(--sr) + 16px) calc(var(--sb) + 16px) calc(var(--sl) + 16px);
+}
+#caption {
+  display: flex; gap: 12px; align-items: flex-start; min-height: 72px; padding: 11px 14px;
+  background: rgba(10, 14, 20, .88); border: 1px solid var(--line); border-radius: 14px; font-size: 18px;
+}
+#dot { flex: none; width: 10px; height: 10px; margin-top: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s infinite; }
+#line u { text-decoration: none; opacity: 0; }
+#acts { margin-top: 10px; display: grid; gap: 10px; }
+#acts button {
+  min-height: 60px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--plate); font-size: 17px; line-height: 1.2; font-weight: 600; animation: show .4s;
+}
+#acts button.main { background: var(--accent); border-color: var(--accent); color: #07121a; font-size: 20px; }
+#acts button:active, .tools button:active { transform: scale(.97); }
+#acts button:disabled { opacity: .42; cursor: default; transform: none; }
+#acts.three { grid-template-columns: repeat(3, 1fr); }
+#acts.three button { min-height: 72px; }
+#acts.parts { grid-template-columns: repeat(6, 1fr); gap: 8px; }
+#acts.parts button { grid-column: span 2; min-height: 78px; font-size: 16px; padding: 6px 4px; }
+#acts.parts button:nth-child(n+4) { grid-column: span 3; }
+#acts.parts svg { display: block; width: 34px; height: 30px; margin: 0 auto 4px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+#acts.level { grid-template-columns: 56px 1fr 56px; align-items: center; }
+#acts.level p { grid-column: 1 / -1; margin: 0; text-align: center; font-size: 18px; }
+#acts.level p b { font-variant-numeric: tabular-nums; }
+#acts.level button { font-size: 26px; padding: 0; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 60px; margin: 0; background: none; touch-action: none; }
+input::-webkit-slider-runnable-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #4a3519 43%, var(--amber) 43%, var(--amber) 57%, #4a3519 57%); }
+input::-moz-range-track { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #4a3519 43%, var(--amber) 43%, var(--amber) 57%, #4a3519 57%); }
+input::-webkit-slider-thumb { -webkit-appearance: none; width: 50px; height: 50px; margin-top: -19px; border-radius: 50%; background: #fff; border: 5px solid #6b4a1e; }
+input::-moz-range-thumb { width: 40px; height: 40px; border-radius: 50%; background: #fff; border: 5px solid #6b4a1e; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#end { margin: 4px 0 0; text-align: center; font-size: 30px; font-weight: 600; line-height: 1.3; animation: show 1.2s; }
+
+#nodes button {
+  position: fixed; left: 0; top: 0; width: 138px; min-height: 60px; padding: 8px 10px; border-radius: 16px;
+  background: rgba(9, 26, 38, .92); border: 2px solid var(--blue); font-size: 16px; line-height: 1.2; font-weight: 600;
+  animation: show .8s;
+}
+#card {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
+  background: rgba(3, 5, 8, .72); animation: show .25s;
+}
+#card div { width: 100%; max-width: 420px; padding: 24px; border-radius: 20px; background: #0d1c28; border: 1px solid var(--blue); }
+#card h2 { margin: 0 0 12px; font-size: 26px; line-height: 1.15; }
+#card p { margin: 0 0 8px; font-size: 18px; }
+#card button { width: 100%; min-height: 56px; margin-top: 14px; border: 0; border-radius: 14px; background: var(--blue); color: #07121a; font-size: 18px; font-weight: 600; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@keyframes show { from { opacity: 0 } }
+@keyframes pulse { 50% { opacity: .35; transform: scale(.7) } }
+body.asleep * { animation-play-state: paused !important; }
+body.calm #dot { animation: none; }
+
+@media (min-width: 900px) and (min-height: 521px) {
+  header { padding-left: 32px; padding-right: 32px; }
+  h1 { font-size: 40px; }
+  #nodes button { width: 190px; font-size: 18px; }
+}
+/* Phone on its side: controls sit on the right, the scene on the left. */
+@media (max-height: 520px) and (orientation: landscape) {
+  #panel { left: auto; width: 46%; margin: 0; }
+  #title { width: 50%; margin-top: 4px; }
+  h1, body.folio h1 { font-size: 24px; }
+  #status { min-height: 0; }
+  #acts.parts button { min-height: 60px; }
+  #acts.parts svg { display: none; }
+  #nodes button { width: 122px; min-height: 52px; }
+  #end { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="A model city on a workbench. Drag to rotate." role="img"></canvas>
+
+<header>
+  <div id="bar" role="progressbar" aria-label="Progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="tools">
+    <button id="calm" aria-pressed="false"><i></i>Less motion</button>
+    <button id="skip">Skip to Portfolio</button>
+  </div>
+  <div id="title">
+    <div><h1 id="name">The Workshop</h1><p id="sub">Act 1, Scan</p></div>
+    <div id="count" hidden><b id="num">0</b>nodes</div>
+  </div>
+  <div id="status" aria-hidden="true"></div>
+</header>
+
+<div id="nodes"></div>
+
+<section id="panel" aria-label="Controls">
+  <div id="caption"><span id="dot"></span><span id="line" aria-hidden="true"></span><span id="said" class="sr" aria-live="polite"></span></div>
+  <div id="acts"></div>
+</section>
+
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="card-name" hidden>
+  <div><h2 id="card-name"></h2><p id="card-a"></p><p id="card-b"></p><button id="card-close">Close</button></div>
+</div>
+
+<script>
+{
+/* ============================================================
+   EDIT HERE. Everything you are likely to change is in this block.
+   ============================================================ */
+
+const PERSON = { name: 'Jame Roy', role: 'BI and Data Analyst', end: 'I built this.' };
+
+// Three project nodes. Each one has a name and two plain lines.
+const PROJECTS = [
+  { name: 'Clear Price', lines: ['My discount calculator app.', 'It works out the price after a discount.'] },
+  { name: 'Sleep Depression Risk Model', lines: ['Predicts depression risk from sleep signals.', 'It reaches 72 percent accuracy.'] },
+  { name: 'Power BI Reporting Work', lines: ['Reporting built with Power BI.', 'SQL and Python are part of the work too.'] },
+];
+
+// Assistant lines. Keep every line under fifteen words.
+const LINES = {
+  hello:    'Evening. Your data is on the table. It looks smug.',
+  scan:     'Scanning. Nobody move. Especially the spreadsheets.',
+  lifted:   'There it is. Drag it around. It enjoys the attention.',
+  apart:    'Lovely. Also a complete mess. What goes first?',
+  noise:    'Noise gone. I already miss none of it.',
+  labels:   'Labels gone. Half of them were guessing anyway.',
+  weak:     'Weak signals gone. One node refuses to leave.',
+  finding:  'Found it. Prices, sleep and reports all circle one insight.',
+  warning:  'Bad news. Building it is impossible. I checked twice.',
+  hardware: 'You found the warm lights. So we are ignoring me. Pick a part.',
+  frame:    'Base frame locked. Sturdier than the plan.',
+  crooked:  'That coil is crooked. Slide it level. I will wait.',
+  coil:     'Level. I was about to blame the table.',
+  cells:    'Power cells in. Please do not touch both ends.',
+  panel:    'Control panel live. Yes, the bar chart is necessary.',
+  chamber:  'Core chamber sealed. It is humming. I did not teach it that.',
+  ready:    'All five parts are in. Impossible is looking nervous.',
+  ignite:   'Spinning up. Standing back is a perfectly good idea.',
+  lit:      'Core is stable. I would like to withdraw the word impossible.',
+  folio:    'Everything here runs on that core. Tap a project.',
+  skipped:  'Straight to the good part. Tap a project.',
+};
+
+// Words on the atom in Act 3, and tags on the model in Acts 1 and 2.
+const RING_LABELS = ['Prices', 'Sleep signals', 'Reports'];
+const CORE_LABEL = 'Insight';
+const TAGS = ['price', 'sleep', 'report', 'SQL', 'discount', 'Python', 'risk', 'Power BI'];
+
+/* ============================================================
+   Small helpers
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const settle = t => 1 - Math.pow(1 - t, 3);
+let seed = 11;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+const cv = $('stage'), g = cv.getContext('2d', { alpha: false });
+const BLUE = [111, 208, 255], AMBER = [255, 170, 70], WHITE = [255, 255, 255];
+const mixRGB = (a, b, t) => a.map((v, i) => Math.round(mix(v, b[i], t)));
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${clamp(a, 0, 1)})`;
+
+/* ============================================================
+   Scene state, clock, tweens. One clock drives everything, so a
+   hidden tab pauses typing, timers and motion together.
+   ============================================================ */
+const START = {
+  solid: 1, wire: 0, lift: 0, sweep: 0, lit: 0,          // act 1
+  noise: 1, labels: 1, weak: 1, morph: 0,                // act 2
+  names: 0, atomY: 1.5, atom: 1, holo: 1, ringWarm: 0,   // act 3
+  slab: 1, warm: 0, tilt: 24, hover: 1,                  // act 4
+  p0: 0, p1: 0, p2: 0, p3: 0, p4: 0, f0: 0, f1: 0, f2: 0, f3: 0, f4: 0,
+  spin: 0, dark: 0, core: 0, coreY: .78, coreSize: .3, flash: 0, machine: 1, folio: 0, // act 5
+  ground: .76,
+};
+const S = { ...START };
+let now = 0, act = 1, calm = false, tweens = [], timers = [];
+let yaw = .6, yawV = 0, pitch = .42, dragging = false, ringPhase = 0, ringTurn = 0, coreTurn = 0;
+
+function to(key, value, dur = 1, delay = 0, fn = ease) {
+  tweens = tweens.filter(t => t.key !== key || t.at > now + delay);
+  if (calm) {
+    if (delay) after(delay * .5, () => { crossfade(); S[key] = value; });
+    else { crossfade(); S[key] = value; }
+  } else tweens.push({ key, value, dur, at: now + delay, from: null, fn });
+}
+const after = (sec, fn) => timers.push({ at: now + sec, fn });
+function pulse(key) { if (calm) return; S[key] = 1; to(key, 0, 1.1, 0, settle); }
+
+function tick(dt) {
+  now += dt;
+  const due = timers.filter(t => t.at <= now);
+  timers = timers.filter(t => t.at > now);
+  for (const t of due) t.fn();
+  const run = tweens; tweens = [];
+  const keep = [];
+  for (const t of run) {
+    if (now < t.at) { keep.push(t); continue; }
+    if (t.from === null) t.from = S[t.key];
+    const k = clamp((now - t.at) / t.dur, 0, 1);
+    S[t.key] = mix(t.from, t.value, t.fn(k));
+    if (k < 1) keep.push(t);
+  }
+  tweens = keep.concat(tweens);
+}
+
+// Less motion: hold the last frame and fade it into the next state.
+const snap = document.createElement('canvas');
+let snapA = 0;
+function crossfade() {
+  if (snapA > .98) return;
+  snap.width = cv.width; snap.height = cv.height;
+  snap.getContext('2d').drawImage(cv, 0, 0);
+  snapA = 1;
+}
+
+/* ============================================================
+   Stage size. Quality drops by itself on slow phones.
+   ============================================================ */
+let W = 0, H = 0, dpr = 1, quality = Math.min(2, window.devicePixelRatio || 1);
+let cx = 0, gy = 0, U = 100, stageTop = 0, stageBot = 0, room = null, aimBot = 0, side = false;
+function resize() {
+  W = innerWidth; H = innerHeight; dpr = quality;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  measure(); stageBot = aimBot; paintRoom();
+}
+function measure() {
+  const p = $('panel').getBoundingClientRect();
+  side = matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
+  stageTop = $('title').getBoundingClientRect().bottom;
+  aimBot = side ? H - 8 : p.top;
+  cx = side ? p.left / 2 : W / 2;
+}
+function place() {
+  const h = Math.max(120, stageBot - stageTop), w = side ? cx * 2 : W;
+  U = Math.min(w * .325, h * .265);
+  gy = stageTop + h * S.ground;
+}
+
+/* Camera. World y is up, z comes toward the viewer. */
+const D = 6.5;
+let cosY = 1, sinY = 0, cosP = 1, sinP = 0;
+function aim() { cosY = Math.cos(yaw); sinY = Math.sin(yaw); cosP = Math.cos(pitch); sinP = Math.sin(pitch); }
+function view(x, y, z) { // already turned by yaw
+  const d = z * cosP + y * sinP, f = D / (D - d) * U;
+  return [cx + x * f, gy + (z * sinP - y * cosP) * f, d];
+}
+const proj = (x, y, z) => view(x * cosY + z * sinY, y, z * cosY - x * sinY);
+
+/* ============================================================
+   The room, painted once per size
+   ============================================================ */
+function paintRoom() {
+  room = document.createElement('canvas');
+  const s = Math.min(1, dpr); room.width = W * s; room.height = H * s;
+  const c = room.getContext('2d'); c.scale(s, s);
+  let r = c.createLinearGradient(0, 0, 0, H);
+  r.addColorStop(0, '#090d14'); r.addColorStop(.6, '#0d121a'); r.addColorStop(1, '#06080c');
+  c.fillStyle = r; c.fillRect(0, 0, W, H);
+  // wall boards
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2;
+  for (let x = W / 2 % 92; x < W; x += 92) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H * .8); c.stroke(); }
+  const top = stageTop + 14, wide = W > 800, lamp = wide ? W * .24 : W * .62;
+  // pinned chart sketches
+  const sheet = (x, y, w, h, a, kind) => {
+    c.save(); c.translate(x, y); c.rotate(a);
+    c.fillStyle = '#1b232c'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#8b5a2a'; c.beginPath(); c.arc(w / 2, 5, 2.5, 0, TAU); c.fill();
+    c.strokeStyle = c.fillStyle = '#4a6275'; c.lineWidth = 1.5; c.beginPath();
+    if (kind === 0) for (let i = 0; i < 5; i++) c.fillRect(w * .14 + i * w * .155, h * .85, w * .09, -h * [.25, .4, .33, .55, .66][i]);
+    if (kind === 1) { [.75, .55, .62, .38, .42, .2].forEach((v, i) => c.lineTo(w * (.12 + i * .15), h * v)); c.stroke(); }
+    if (kind === 2) for (let i = 0; i < 12; i++) c.fillRect(w * (.15 + rnd() * .7), h * (.22 + rnd() * .6), 3, 3);
+    c.restore();
+  };
+  if (wide) {
+    sheet(W * .1, top + 70, 110, 84, -.04, 0); sheet(W * .1 + 128, top + 96, 84, 104, .05, 1);
+    sheet(W * .8, top + 40, 120, 90, .03, 1); sheet(W * .74, top + 74, 78, 96, -.05, 2);
+  } else {
+    sheet(W * .74, top + 40, 78, 60, .05, 1); sheet(W * .04, top + 128, 60, 74, -.05, 0);
+  }
+  // shelf with jars, boxes and books
+  const sy = wide ? H * .52 : top + 150, sx = wide ? W * .73 : W * .68, sw = W - sx;
+  c.fillStyle = '#231a12'; c.fillRect(sx, sy, sw, 7);
+  let x = sx + 8, i = 0;
+  while (x < W) {
+    const w = 11 + rnd() * 16, h = 18 + rnd() * 26;
+    c.fillStyle = ['#18212b', '#2a2018', '#1d2a33', '#241c22'][i++ % 4]; c.fillRect(x, sy - h, w, h);
+    c.fillStyle = 'rgba(255,190,110,.10)'; c.fillRect(x, sy - h, 2, h);
+    x += w + 3 + rnd() * 9;
+  }
+  // hanging lamp and its pool of light
+  const ly = stageTop + (wide ? 60 : 46);
+  c.strokeStyle = '#2a2f36'; c.lineWidth = 2; c.beginPath(); c.moveTo(lamp, 0); c.lineTo(lamp, ly - 14); c.stroke();
+  const cone = c.createRadialGradient(lamp, ly, 4, lamp, ly, Math.max(W, H) * .55);
+  cone.addColorStop(0, 'rgba(255,186,104,.50)'); cone.addColorStop(.12, 'rgba(255,170,84,.17)'); cone.addColorStop(1, 'rgba(255,160,70,0)');
+  c.fillStyle = cone; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#38291a'; c.beginPath(); c.moveTo(lamp - 9, ly - 16); c.lineTo(lamp + 9, ly - 16); c.lineTo(lamp + 27, ly + 3); c.lineTo(lamp - 27, ly + 3); c.fill();
+  c.fillStyle = '#ffe2b0'; c.beginPath(); c.ellipse(lamp, ly + 3, 20, 4, 0, 0, TAU); c.fill();
+}
+
+function drawBench() {
+  const X = 3.3, a = view(-X, 0, -1.75), b = view(X, 0, -1.75), c = view(X, 0, 1.75), d = view(-X, 0, 1.75), t = U * .2;
+  const cool = mixRGB([38, 32, 29], [66, 42, 22], S.warm), k = 1 - S.dark * .7;
+  const tone = m => rgba(cool.map(v => Math.round(v * m * k)), 1);
+  g.fillStyle = tone(.3);
+  for (const s of [-1, 1]) { const p = view(s * (X - .3), 0, 1.7); g.fillRect(p[0] - U * .13, p[1], U * .26, H); }
+  const r = g.createLinearGradient(0, a[1], 0, d[1]); r.addColorStop(0, tone(.65)); r.addColorStop(1, tone(1.15));
+  g.fillStyle = r; g.beginPath(); for (const p of [a, b, c, d]) g.lineTo(p[0], p[1]); g.fill();
+  g.strokeStyle = tone(.55); g.lineWidth = 1.5;
+  for (const z of [-1.05, -.35, .35, 1.05]) { const l = view(-X, 0, z), m = view(X, 0, z); g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(m[0], m[1]); g.stroke(); }
+  g.fillStyle = tone(.5); g.fillRect(d[0], d[1], c[0] - d[0], t);
+  g.fillStyle = tone(1.7); g.fillRect(d[0], d[1], c[0] - d[0], 1.5);
+}
+
+/* Soft light is a stretched picture of a dot, which is cheap on phones. */
+function dotOf(rgb) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, rgba(rgb, 1)); r.addColorStop(.18, rgba(rgb, .5)); r.addColorStop(.5, rgba(rgb, .12)); r.addColorStop(1, rgba(rgb, 0));
+  x.fillStyle = r; x.fillRect(0, 0, 128, 128); return c;
+}
+const GLOW = { blue: dotOf(BLUE), amber: dotOf(AMBER), white: dotOf(WHITE) };
+function glow(kind, x, y, rx, a, ry = rx) {
+  if (a <= .004) return;
+  g.globalAlpha = Math.min(1, a); g.drawImage(GLOW[kind], x - rx, y - ry, rx * 2, ry * 2); g.globalAlpha = 1;
+}
+function duo(warm, x, y, rx, a, ry) { glow('blue', x, y, rx, a * (1 - warm), ry); glow('amber', x, y, rx, a * warm, ry); }
+
+/* ============================================================
+   The model. 36 blocks, 36 noise points, 8 tags. 80 nodes in all.
+   ============================================================ */
+const STRONG = [0, 3, 5, 8, 10, 13, 18, 22, 25, 29, 31, 35], NUCLEUS = 15;
+const blocks = [];
+for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
+  const i = r * 6 + c, x = (c - 2.5) * .4, z = (r - 2.5) * .4, near = 1 - Math.hypot(x, z) / 1.7;
+  const role = i === NUCLEUS ? 'core' : STRONG.includes(i) ? 'strong' : 'weak';
+  blocks.push({
+    i, x, z, role, slot: STRONG.indexOf(i), w: .11 + rnd() * .045,
+    h: role === 'core' ? 1.25 : role === 'strong' ? .38 + near * .5 + rnd() * .2 : .14 + near * .3 + rnd() * .16,
+  });
+}
+const noise = Array.from({ length: 36 }, () => ({ x: (rnd() - .5) * 2.7, y: .15 + rnd() * 1.35, z: (rnd() - .5) * 2.7, s: rnd() }));
+const tags = TAGS.slice(0, 8).map((text, i) => ({ text, b: blocks[[1, 4, 12, 17, 20, 27, 30, 34][i]], up: .22 + (i % 3) * .2 }));
+const scanOrder = [...blocks, ...noise, ...tags.map(t => (t.x = t.b.x + .01, t.z = t.b.z, t))].sort((a, b) => a.x - b.x || a.z - b.z);
+scanOrder.forEach((n, i) => n.order = i);
+const TOTAL = scanOrder.length;
+const nodeCount = () => act === 1 ? Math.round(S.lit) : 13 + Math.round(36 * S.noise) + Math.round(8 * S.labels) + Math.round(23 * S.weak);
+
+const liftY = () => S.lift * .78;
+const isLit = n => S.lit > n.order;
+function sweepX() { const k = clamp(S.lit / TOTAL, 0, 1) * (TOTAL - 1), i = Math.floor(k); return mix(scanOrder[i].x, scanOrder[Math.min(i + 1, TOTAL - 1)].x, k - i); }
+
+function poly(pts) { g.beginPath(); for (const p of pts) g.lineTo(p[0], p[1]); g.closePath(); }
+
+function drawSolid() {
+  const a = Math.max(S.solid, 0), sl = S.slab;
+  if (sl > .01) { // plate under the city
+    g.globalAlpha = sl;
+    const R = 1.3, q = [[-R, -R], [R, -R], [R, R], [-R, R]];
+    const lo = q.map(p => proj(p[0], 0, p[1])), hi = q.map(p => proj(p[0], .07, p[1]));
+    g.fillStyle = '#10161d';
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; poly([lo[i], lo[j], hi[j], hi[i]]); g.fill(); }
+    g.fillStyle = '#1c2630'; poly(hi); g.fill();
+    g.strokeStyle = '#2c3b48'; g.lineWidth = 1; g.stroke();
+    g.beginPath();
+    for (let i = -2; i <= 2; i++) {
+      let p = proj(i * .4, .07, -R), n = proj(i * .4, .07, R); g.moveTo(p[0], p[1]); g.lineTo(n[0], n[1]);
+      p = proj(-R, .07, i * .4); n = proj(R, .07, i * .4); g.moveTo(p[0], p[1]); g.lineTo(n[0], n[1]);
+    }
+    g.strokeStyle = '#121920'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1;
+  }
+  if (a < .01) return;
+  g.globalAlpha = a;
+  const sx = S.sweep ? sweepX() : -9;
+  for (const b of [...blocks].sort((m, n) => (m.z * cosY - m.x * sinY) - (n.z * cosY - n.x * sinY))) {
+    const w = b.w, y0 = .07, y1 = .07 + b.h, q = [[-w, -w], [w, -w], [w, w], [-w, w]];
+    const lo = q.map(p => proj(b.x + p[0], y0, b.z + p[1])), hi = q.map(p => proj(b.x + p[0], y1, b.z + p[1]));
+    const hot = S.sweep * Math.max(0, 1 - Math.abs(b.x - sx) * 3), on = isLit(b) ? .25 : 0;
+    const shade = m => rgba(mixRGB([86 * m, 92 * m, 98 * m], BLUE, clamp(hot * .7 + on * m, 0, 1)), 1);
+    const n = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    for (let i = 0; i < 4; i++) {
+      const nz = n[i][1] * cosY - n[i][0] * sinY, nx = n[i][0] * cosY + n[i][1] * sinY;
+      if (nz <= .02) continue;
+      const j = (i + 1) % 4; g.fillStyle = shade(.42 - nx * .24); poly([lo[i], lo[j], hi[j], hi[i]]); g.fill();
+      if (b.h > .3) { // window rows
+        g.strokeStyle = 'rgba(8,12,16,.35)'; g.lineWidth = 1; g.beginPath();
+        for (let y = .2; y < .95; y += .13 / b.h) { g.moveTo(mix(lo[i][0], hi[i][0], y), mix(lo[i][1], hi[i][1], y)); g.lineTo(mix(lo[j][0], hi[j][0], y), mix(lo[j][1], hi[j][1], y)); }
+        g.stroke();
+      }
+    }
+    g.fillStyle = shade(1.05); poly(hi); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+
+function drawSweep() {
+  if (S.sweep < .01) return;
+  const x = sweepX(), a = proj(x, .07, -1.4), b = proj(x, .07, 1.4), c = proj(x, 1.7, 1.4), d = proj(x, 1.7, -1.4);
+  g.globalCompositeOperation = 'lighter';
+  const r = g.createLinearGradient(0, Math.min(c[1], d[1]), 0, Math.max(a[1], b[1]));
+  r.addColorStop(0, rgba(BLUE, 0)); r.addColorStop(1, rgba(BLUE, .4 * S.sweep));
+  g.fillStyle = r; poly([a, b, c, d]); g.fill();
+  g.strokeStyle = rgba(WHITE, .9 * S.sweep); g.lineWidth = 2.5; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  g.globalCompositeOperation = 'source-over';
+}
+
+/* Orbits: three tilted circles, turned by thirds of a half circle. */
+const ORBIT = 1.22;
+function orbit(r, a) {
+  const R = ORBIT * S.atom, x = Math.cos(a) * R, y = Math.sin(a) * R * .3, z = Math.sin(a) * R * .95;
+  const t = r * TAU / 6 + ringTurn * (r - 1) * 3, c = Math.cos(t), s = Math.sin(t);
+  return [x * c - y * s, S.atomY + x * s + y * c, z];
+}
+const slotAngle = k => Math.floor(k / 3) * TAU / 4 + (k % 3) * .5 + ringPhase * (k % 3 === 1 ? -1 : 1);
+function blockNode(b) {
+  const y = .07 + b.h + liftY() * 1.0;
+  if (b.role === 'weak') return [b.x, y - (1 - S.weak) * .8, b.z];
+  const m = S.morph, t = b.role === 'core' ? [0, S.atomY, 0] : orbit(b.slot % 3, slotAngle(b.slot));
+  return [mix(b.x, t[0], m), mix(y, t[1], m), mix(b.z, t[2], m)];
+}
+
+function drawHolo() {
+  const A = S.holo, warm = S.ringWarm, col = mixRGB(BLUE, AMBER, warm);
+  if (A < .01) return;
+  g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  // light rising from the plate
+  const beam = S.wire * (1 - S.folio) * S.slab * .5 * A;
+  if (beam > .01) {
+    const c = proj(0, .07, 0), h = U * 1.9, r = g.createLinearGradient(0, c[1], 0, c[1] - h);
+    r.addColorStop(0, rgba(col, .30 * beam)); r.addColorStop(1, rgba(col, 0)); g.fillStyle = r;
+    g.beginPath(); g.moveTo(c[0] - U * .8, c[1]); g.lineTo(c[0] + U * .8, c[1]); g.lineTo(c[0] + U * 1.5, c[1] - h); g.lineTo(c[0] - U * 1.5, c[1] - h); g.fill();
+    duo(warm, c[0], c[1], U * 1.8, beam * .8, U * .75);
+  }
+  // wireframe blocks
+  const lines = [[], [], []];
+  if (S.wire > .01 && S.morph < .99) for (const b of blocks) {
+    const weak = b.role === 'weak', a = weak ? S.weak : 1 - S.morph;
+    if (a < .02) continue;
+    const w = b.w, y0 = .07 + liftY(), y1 = y0 + b.h * (weak ? S.weak : 1), q = [[-w, -w], [w, -w], [w, w], [-w, w]];
+    const lo = q.map(p => proj(b.x + p[0], y0, b.z + p[1])), hi = q.map(p => proj(b.x + p[0], y1, b.z + p[1]));
+    g.fillStyle = rgba(col, .16 * a * S.wire * A); poly(hi); g.fill();
+    const set = lines[a < .5 ? 0 : hi[0][2] < .5 ? 1 : 2];
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; set.push(lo[i], lo[j], hi[i], hi[j], lo[i], hi[i]); }
+  }
+  lines.forEach((set, k) => {
+    if (!set.length) return;
+    g.beginPath(); for (let i = 0; i < set.length; i += 2) { g.moveTo(set[i][0], set[i][1]); g.lineTo(set[i + 1][0], set[i + 1][1]); }
+    g.strokeStyle = rgba(col, [.18, .4, .72][k] * S.wire * A); g.lineWidth = 1.2; g.stroke();
+  });
+  // orbits
+  const o = clamp((S.morph - .35) / .65, 0, 1) * A;
+  if (o > .01) for (let r = 0; r < 3; r++) {
+    const pts = []; for (let i = 0; i <= 56; i++) pts.push(proj(...orbit(r, i / 56 * TAU)));
+    for (const [lw, al] of [[7, .1], [2, .8]]) { poly(pts); g.strokeStyle = rgba(col, al * o); g.lineWidth = lw; g.stroke(); }
+  }
+  // nodes
+  const kind = (p, size, a, bright) => {
+    if (a < .01) return;
+    const s = size * U / 120 * (1 + p[2] * .12);
+    duo(warm, p[0], p[1], s * 5, a * .75); g.fillStyle = rgba(bright ? WHITE : mixRGB(col, WHITE, .5), a); g.beginPath(); g.arc(p[0], p[1], s, 0, TAU); g.fill();
+  };
+  for (const b of blocks) {
+    if (!isLit(b)) continue;
+    const p = proj(...blockNode(b));
+    if (b.role === 'weak') kind(p, 2.1, S.weak * .75 * A);
+    else if (b.role === 'strong') kind(p, 3 + S.morph * 2, A);
+    else if (S.core < .99) { const beat = calm ? 1 : 1 + Math.sin(now * 3) * .08; duo(warm, p[0], p[1], U * (.32 + S.morph * .45) * beat, A * (1 - S.core)); kind(p, 4 + S.morph * 8, A * (1 - S.core), true); }
+  }
+  if (S.noise > .01) for (const n of noise) {
+    if (!isLit(n)) continue;
+    const k = 1 + (1 - S.noise) * 1.3, j = calm ? 0 : Math.sin(now * 2 + n.s * 9) * .03;
+    kind(proj(n.x * k, .07 + n.y * k + liftY() + j, n.z * k), 1.6, S.noise * .7 * A);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+const SANS = '"Avenir Next", Avenir, "Segoe UI", Roboto, system-ui, sans-serif';
+function chip(text, x, y, a, size, line) {
+  g.globalAlpha = clamp(a, 0, 1); g.font = `600 ${size}px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText(text).width + size * 1.1, h = size * 1.75;
+  x = clamp(x, w / 2 + 6, W - w / 2 - 6);
+  g.fillStyle = 'rgba(7,20,30,.86)'; g.strokeStyle = line; g.lineWidth = 1.2;
+  g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - h / 2, w, h, 6) : g.rect(x - w / 2, y - h / 2, w, h); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.fillText(text, x, y + .5); g.globalAlpha = 1;
+}
+function drawWords() {
+  const A = S.holo;
+  if (S.labels > .01 && S.lift > .01) for (const t of tags) {
+    const p = proj(t.b.x, .07 + t.b.h + liftY(), t.b.z);
+    // tags that would overlap slide up, a little per frame
+    let want = p[1] - U * t.up; t.sx = p[0];
+    for (let pass = 0; pass < 3; pass++) for (const o of tags) { if (o === t) break; if (Math.abs(o.sx - p[0]) < 84 && Math.abs(o.sy - want) < 28) want = o.sy - 29; }
+    t.off = t.off === undefined || calm ? want - p[1] : mix(t.off, want - p[1], .12); t.sy = p[1] + t.off;
+    const y = t.sy + (1 - S.labels) * U * .7;
+    g.strokeStyle = rgba(BLUE, .5 * S.labels * S.lift); g.lineWidth = 1; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0], y); g.stroke();
+    chip(t.text, p[0], y, S.labels * S.lift * A * (p[2] < .3 ? .72 : 1), 14, rgba(BLUE, .6));
+  }
+  if (S.names > .01) {
+    const c = proj(0, S.atomY, 0), R = U * ORBIT * S.atom;
+    const spots = [[.74, .52, 0], [.62, -1.14, 1], [-.62, -1.14, 2]]; // screen place and which orbit
+    for (const [dx, dy, r] of spots) {
+      const x = c[0] + dx * R, y = c[1] + dy * R * .98;
+      let best = null, bd = 1e9;
+      for (let i = 0; i < 24; i++) { const p = proj(...orbit(r, i / 24 * TAU)), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = p; } }
+      g.strokeStyle = rgba(WHITE, .7 * S.names); g.lineWidth = 1.5; g.beginPath(); g.moveTo(best[0], best[1]); g.lineTo(x, y); g.stroke();
+      chip(RING_LABELS[r], x, y, S.names, 17, rgba(BLUE, .9));
+    }
+    chip(CORE_LABEL, c[0], c[1] + U * .36, S.names, 17, rgba(WHITE, .9));
+  }
+}
+
+/* ============================================================
+   The machine. Small solid parts, sorted back to front.
+   ============================================================ */
+const PARTS = [
+  { key: 'frame', name: 'Base frame', icon: '<path d="M4 21l6-7h14l6 7-6 6H10zM4 21v3l6 5h14l6-5v-3"/>' },
+  { key: 'coil', name: 'Coil ring', icon: '<ellipse cx="17" cy="15" rx="14" ry="8"/><ellipse cx="17" cy="15" rx="8" ry="4"/><path d="M6 10l4 3M28 10l-4 3M6 20l4-3M28 20l-4-3M17 7v4M17 19v4"/>' },
+  { key: 'cells', name: 'Power cells', icon: '<path d="M4 8h7v19H4zM13.500 8h7v19h-7zM23 8h7v19h-7zM6 5h3M15.500 5h3M25 5h3"/>' },
+  { key: 'panel', name: 'Control panel', icon: '<path d="M4 25L8 6h18l4 19zM12 20v-5M17 20v-9M22 20v-7"/>' },
+  { key: 'chamber', name: 'Core chamber', icon: '<path d="M17 3l12 7v13l-12 6-12-6V10zM17 11l5 9H12z"/>' },
+];
+const faces = [];
+function prism(part, n, cxz, y0, y1, r0, r1, color, turn = 0, extra = {}) {
+  const [px, pz] = cxz, ring = (y, r) => Array.from({ length: n }, (_, i) => { const a = turn + i / n * TAU; return [px + Math.cos(a) * r, y, pz + Math.sin(a) * r]; });
+  const lo = ring(y0, r0), hi = ring(y1, r1), mid = [px, (y0 + y1) / 2, pz];
+  addFace(part, hi, mid, color, extra);
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; addFace(part, [lo[i], lo[j], hi[j], hi[i]], mid, color, extra); }
+}
+function addFace(part, pts, mid, color, extra = {}) {
+  const [a, b, c] = pts, u = b.map((v, i) => v - a[i]), v = c.map((w, i) => w - a[i]);
+  let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const l = Math.hypot(...n) || 1, m = [0, 1, 2].map(i => pts.reduce((s, p) => s + p[i], 0) / pts.length);
+  const out = n.reduce((s, q, i) => s + q * (m[i] - mid[i]), 0) < 0 ? -1 : 1;
+  faces.push({ part, pts, n: n.map(q => q / l * out), color, ...extra });
+}
+// base frame
+prism(0, 6, [0, 0], 0, .16, 1.12, 1.12, [92, 78, 62]);
+prism(0, 6, [0, 0], .16, .28, .98, .88, [126, 102, 74]);
+// coil ring
+for (let i = 0, N = 24; i < N; i++) {
+  const a = i / N * TAU, b = (i + 1) / N * TAU, at = (t, k) => { const q = k / 4 * TAU + .785, r = .54 + Math.cos(q) * .13; return [Math.cos(t) * r, Math.sin(q) * .13, Math.sin(t) * r]; };
+  const m = (a + b) / 2, mid = [Math.cos(m) * .54, 0, Math.sin(m) * .54];
+  for (let k = 0; k < 4; k++) addFace(1, [at(a, k), at(b, k), at(b, k + 1), at(a, k + 1)], mid, i % 2 ? [214, 124, 62] : [122, 70, 38], { coil: 1 });
+}
+// power cells
+for (let i = 0; i < 3; i++) {
+  const a = -Math.PI / 2 + i * TAU / 3, c = [Math.cos(a) * .82, Math.sin(a) * .82];
+  prism(2, 8, c, .28, .42, .15, .15, [70, 62, 54]);
+  prism(2, 8, c, .42, .74, .135, .135, [255, 178, 84], 0, { live: 1 });
+  prism(2, 8, c, .74, .86, .15, .12, [150, 128, 100]);
+}
+// control panel, a sloped desk at the front with a small bar chart
+{
+  const x = .4, z0 = .92, z1 = 1.42, lo = [[-x, .0, z0], [x, .0, z0], [x, .0, z1], [-x, .0, z1]], hi = [[-x, .62, z0], [x, .62, z0], [x, .3, z1], [-x, .3, z1]], mid = [0, .22, 1.15];
+  addFace(3, hi, mid, [52, 46, 40]);
+  for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; addFace(3, [lo[i], lo[j], hi[j], hi[i]], mid, [110, 90, 66]); }
+  const on = (u, v) => [mix(-x, x, u), mix(.3, .62, v) + .012, mix(z1, z0, v)];
+  [.3, .5, .4, .68, .8].forEach((h, i) => { const u = .12 + i * .16; addFace(3, [on(u, .1), on(u + .1, .1), on(u + .1, h), on(u, h)], [0, 0, 1], [255, 190, 100], { live: 1, top: .06 }); });
+}
+// core chamber, three sided glass with metal ends
+prism(4, 3, [0, 0], .28, .4, .4, .36, [150, 126, 94], Math.PI / 2, { near: -.02 });
+prism(4, 3, [0, 0], .4, 1.16, .33, .33, [255, 214, 160], Math.PI / 2, { glass: 1 });
+prism(4, 3, [0, 0], 1.16, 1.26, .36, .28, [150, 126, 94], Math.PI / 2);
+
+function drawMachine() {
+  const list = [], T = S.tilt * Math.PI / 180, ct = Math.cos(T), st = Math.sin(T), M = S.machine;
+  for (const f of faces) {
+    const p = S['p' + f.part]; if (p < .01) continue;
+    const drop = (1 - settle(p)) * 1.6;
+    let nx = f.n[0] * cosY + f.n[2] * sinY, ny = f.n[1], nz = f.n[2] * cosY - f.n[0] * sinY;
+    if (f.coil) [nx, ny] = [nx * ct - ny * st, nx * st + ny * ct];
+    if (!f.glass && ny * sinP + nz * cosP < -.12) continue;
+    let depth = 0;
+    const q = f.pts.map(v => {
+      let x = v[0] * cosY + v[2] * sinY, y = v[1], z = v[2] * cosY - v[0] * sinY;
+      if (f.coil) { [x, y] = [x * ct - y * st, x * st + y * ct]; y += .56 + S.hover * .85; }
+      const s = view(x * M, (y + drop) * M, z * M); depth += s[2]; return s;
+    });
+    list.push({ f, q, d: depth / q.length + (f.top || 0) + (f.part === 0 ? -.35 : 0), light: clamp(.36 + ny * .42 - nx * .3 + nz * .16, .12, 1.1), a: clamp(p * 3, 0, 1), hot: S['f' + f.part] });
+  }
+  list.sort((m, n) => m.d - n.d);
+  const dim = 1 - S.dark * .55;
+  for (const { f, q, light, a, hot } of list) {
+    poly(q);
+    if (f.glass) {
+      g.fillStyle = rgba(mixRGB(AMBER, BLUE, S.core), (.1 + S.core * .14 + hot * .4) * a); g.fill();
+      g.strokeStyle = rgba(mixRGB([255, 220, 170], WHITE, S.core), .7 * a); g.lineWidth = 1.5; g.stroke(); continue;
+    }
+    const c = f.live ? f.color.map(v => v * (.72 + light * .28)) : f.color.map(v => v * light * dim);
+    g.fillStyle = rgba(mixRGB(c, [255, 236, 200], hot * .75), a); g.fill();
+    g.strokeStyle = f.live ? rgba([255, 226, 170], .5 * a) : rgba([255, 190, 110], (.12 + hot * .8) * a); g.lineWidth = 1; g.stroke();
+  }
+  // lock in light
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const f = S['f' + i]; if (f < .01) continue;
+    const c = view(0, [.1, .56, .55, .4, .8][i], 0), r = U * (1 - f) * 1.9 + U * .3, b = view(0, .02, 0);
+    glow('amber', c[0], c[1], U * 1.5, f * .8);
+    g.strokeStyle = rgba(AMBER, f); g.lineWidth = 3; g.beginPath(); g.ellipse(b[0], b[1], r, r * sinP, 0, 0, TAU); g.stroke();
+  }
+  // level guide while the coil waits
+  if (levelling) {
+    const c = view(0, .56 + .85, 0), w = U * 1.05, t = clamp(1 - Math.abs(S.tilt) / 24, 0, 1);
+    g.setLineDash([8, 7]); g.strokeStyle = rgba(WHITE, .85); g.lineWidth = 2; g.beginPath(); g.moveTo(c[0] - w, c[1]); g.lineTo(c[0] + w, c[1]); g.stroke(); g.setLineDash([]);
+    glow('amber', c[0], c[1], U * 1.2, .15 + t * .35);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+
+/* The core: a thick triangle that turns on its own axis. */
+function drawCore() {
+  const k = S.core, heat = Math.max(k, S.spin * .5);
+  if (heat < .01) return;
+  const c = view(0, S.coreY, 0), turn = calm ? .3 : coreTurn, cc = Math.cos(turn), sc = Math.sin(turn), pulseA = calm ? 1 : 1 + Math.sin(now * 2.4) * .05;
+  g.globalCompositeOperation = 'lighter';
+  duo(1 - k, c[0], c[1], U * (1 + k * 1.1) * pulseA, heat * .75);
+  glow('white', c[0], c[1], U * (.35 + S.coreSize), k * .55);
+  g.globalCompositeOperation = 'source-over';
+  if (k > .01) {
+    const ring = (r, z) => [0, 1, 2].map(i => { const a = -Math.PI / 2 + i * TAU / 3, x = Math.cos(a) * r, y = -Math.sin(a) * r; return view(x * cc + z * sc, S.coreY + y, z * cc - x * sc); });
+    const s = S.coreSize * (.4 + .6 * k), t = s * .16, front = cc >= 0 ? 1 : -1;
+    const band = (z, fill) => { const o = ring(s, z), n = ring(s * .52, z); g.beginPath(); o.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); n.reverse().forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = fill; g.fill('evenodd'); };
+    const o1 = ring(s, -t), o2 = ring(s, t);
+    band(-t * front, rgba([60, 150, 205], k));
+    g.fillStyle = rgba([120, 205, 250], k); for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; poly([o1[i], o1[j], o2[j], o2[i]]); g.fill(); }
+    band(t * front, rgba([240, 251, 255], k));
+  }
+  if (S.flash > .01) { g.fillStyle = rgba([226, 244, 255], S.flash * .9); g.fillRect(0, 0, W, H); }
+}
+
+/* ============================================================
+   Project nodes: real buttons, tied to the core with light
+   ============================================================ */
+let nodeEls = [];
+function placeNodes() {
+  if (!nodeEls.length) return;
+  const c = view(0, S.coreY, 0), w = side ? cx * 2 : W, bw = nodeEls[0].offsetWidth;
+  const h = stageBot - stageTop, dx = Math.min(w / 2 - bw / 2 - 12, U * 1.75);
+  const spots = [[0, Math.max(stageTop + 44, c[1] - h * .36)], [-dx, Math.min(stageBot - 44, c[1] + h * .23)], [dx, Math.min(stageBot - 44, c[1] + h * .23)]];
+  g.globalCompositeOperation = 'lighter';
+  nodeEls.forEach((el, i) => {
+    const bob = calm ? 0 : Math.sin(now * 1.3 + i * 2) * 4, x = cx + spots[i][0], y = spots[i][1] + bob;
+    el.style.transform = `translate(${(x - bw / 2).toFixed(1)}px,${(y - el.offsetHeight / 2).toFixed(1)}px)`;
+    for (const [lw, a] of [[8, .16], [2, .85]]) { g.strokeStyle = rgba(BLUE, a * S.folio); g.lineWidth = lw; g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(x, y); g.stroke(); }
+    if (!calm) { const t = (now * .45 + i / 3) % 1; glow('white', mix(c[0], x, t), mix(c[1], y, t), 12, .9 * S.folio); }
+    glow('blue', x, y, bw * .8, .4 * S.folio);
+  });
+  g.globalCompositeOperation = 'source-over';
+}
+
+/* ============================================================
+   Frame
+   ============================================================ */
+function draw() {
+  place(); aim();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.drawImage(room, 0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  glow('amber', cx, gy - U * 1.2, Math.max(W * .8, U * 4), S.warm * .3 * (1 - S.dark));
+  g.globalCompositeOperation = 'source-over';
+  if (S.dark > .01) { g.fillStyle = `rgba(2,4,8,${S.dark * .72})`; g.fillRect(0, 0, W, H); }
+  drawBench();
+  const b = view(0, 0, 0);
+  g.globalCompositeOperation = 'lighter';
+  glow('amber', b[0], b[1], U * 2.6, (.12 + S.warm * .3) * (1 - S.dark * .7), U * 1.1);
+  glow('blue', b[0], b[1], U * 2.6, Math.max(S.wire * (1 - S.warm) * .3 * S.holo, S.core * .55), U * 1.1);
+  g.globalCompositeOperation = 'source-over';
+  drawSolid(); drawSweep();
+  const behind = act >= 4; // plans hang behind the machine
+  if (behind) drawHolo();
+  drawMachine();
+  if (!behind) drawHolo();
+  drawWords(); placeNodes(); drawCore();
+  if (snapA > 0) { g.globalAlpha = snapA; g.drawImage(snap, 0, 0, W, H); g.globalAlpha = 1; }
+}
+
+let raf = 0, last = 0, slow = 0, shown = -1;
+function frame(t) {
+  raf = requestAnimationFrame(frame);
+  const raw = last ? (t - last) / 1000 : .016, dt = Math.min(raw, .05); last = t;
+  // three rough seconds in a row lowers the drawing size once
+  slow = raw > .03 && raw < .3 ? slow + raw : Math.max(0, slow - raw * 2);
+  if (slow > 3 && quality > 1) { quality = Math.max(1, quality - .5); slow = 0; resize(); }
+  tick(dt); type(dt);
+  if (snapA > 0) snapA = Math.max(0, snapA - dt / .6);
+  stageBot = calm ? aimBot : mix(stageBot, aimBot, Math.min(1, dt * 5));
+  if (!dragging) {
+    yaw += yawV * dt; yawV *= Math.pow(.05, dt);
+    if (!calm) {
+      // from act 3 on, the scene drifts back to face the viewer and sways
+      if (act >= 3) yaw += (Math.sin(now * .5) * .3 - Math.atan2(Math.sin(yaw), Math.cos(yaw))) * Math.min(1, dt * 1.2);
+      else yaw += dt * .16;
+    }
+  }
+  if (!calm) { ringPhase += dt * (.35 + S.spin * 5); 
+    const half = Math.PI / 3; // orbits look the same again after each third of a half turn
+    if (act === 6) { ringTurn += (Math.round(ringTurn / half) * half - ringTurn) * Math.min(1, dt * 2); coreTurn += (Math.sin(now * .8) * .6 - Math.atan2(Math.sin(coreTurn), Math.cos(coreTurn))) * Math.min(1, dt * 2); }
+    else { ringTurn += dt * S.spin * 2.4; coreTurn += dt * (.5 + S.spin * 2); }
+  }
+  const n = nodeCount(); if (n !== shown) $('num').textContent = shown = n;
+  draw();
+}
+function wake() { cancelAnimationFrame(raf); last = 0; document.body.classList.toggle('asleep', document.hidden); if (!document.hidden) raf = requestAnimationFrame(frame); }
+document.addEventListener('visibilitychange', wake);
+
+/* Drag with one finger anywhere on the scene. */
+let px = 0, py = 0, pt = 0;
+cv.addEventListener('pointerdown', e => { if (dragging) return; dragging = e.pointerId; px = e.clientX; py = e.clientY; pt = e.timeStamp; yawV = 0; try { cv.setPointerCapture(e.pointerId); } catch {} });
+cv.addEventListener('pointermove', e => {
+  if (dragging !== e.pointerId) return;
+  const d = (e.clientX - px) * .009; yaw += d; pitch = clamp(pitch + (e.clientY - py) * .003, .22, .72);
+  yawV = clamp(d / Math.max(.008, (e.timeStamp - pt) / 1000), -5, 5); px = e.clientX; py = e.clientY; pt = e.timeStamp;
+});
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(n, e => { if (dragging === e.pointerId) { dragging = false; if (calm || e.timeStamp - pt > 80) yawV = 0; } });
+
+/* ============================================================
+   Caption, status and buttons
+   ============================================================ */
+let text = '', typed = 0;
+const seen = document.createTextNode(''), rest = document.createElement('u');
+$('line').append(seen, rest);
+function say(key) { text = LINES[key]; typed = calm ? text.length : 0; $('said').textContent = text; paintLine(); }
+function paintLine() { const n = Math.floor(typed); seen.data = text.slice(0, n); rest.textContent = text.slice(n); }
+function type(dt) { if (typed < text.length) { typed = Math.min(text.length, typed + dt * 36); paintLine(); } }
+
+function status(line) { const d = document.createElement('div'); d.textContent = line; $('status').append(d); while ($('status').children.length > 4) $('status').firstChild.remove(); }
+
+function controls(cls, ...els) {
+  const box = $('acts'), had = box.contains(document.activeElement);
+  box.className = cls; box.replaceChildren(...els);
+  if (had) box.querySelector('button:not(:disabled), input')?.focus({ preventScroll: true });
+  measure();
+}
+function btn(label, fn, cls = '') { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.addEventListener('click', fn); return b; }
+const once = fn => { let done = false; return () => { if (!done) { done = true; fn(); } }; };
+
+const NAMES = ['Scan', 'Pull It Apart', 'Discovery', 'Hardware Mode', 'New Core'];
+function setAct(n) {
+  act = n; const folio = n === 6, k = Math.min(n, 5);
+  [...$('bar').children].forEach((el, i) => el.classList.toggle('on', i < k));
+  $('bar').setAttribute('aria-valuenow', k);
+  $('name').textContent = folio ? PERSON.name : n === 1 ? 'The Workshop' : NAMES[n - 1];
+  $('sub').textContent = folio ? PERSON.role : n === 1 ? 'Act 1, Scan' : `Act ${n} of 5`;
+  document.body.classList.toggle('folio', folio);
+  document.body.classList.toggle('warm', n === 4 || n === 5);
+  $('count').hidden = n > 2 || (n === 1 && S.lit < 1);
+  $('skip').textContent = folio ? 'Play Again' : 'Skip to Portfolio';
+  if (n !== 1) $('status').replaceChildren();
+}
+
+/* ============================================================
+   The five acts
+   ============================================================ */
+let levelling = false;
+function begin() {
+  tweens = []; timers = []; Object.assign(S, START); levelling = false; yaw = .6; pitch = .42; yawV = 0; ringTurn = 0; nodeEls = []; $('nodes').replaceChildren(); $('status').replaceChildren();
+  setAct(1); controls('', btn('Scan Model', once(scan), 'main')); say('hello');
+}
+
+function scan() {
+  say('scan'); $('count').hidden = false; $('acts').firstChild.disabled = true;
+  const T = calm ? 1.2 : 3.8;
+  status('Reading the model');
+  if (!calm) to('sweep', 1, .3);
+  to('lit', TOTAL, T, .2, t => t);
+  after(T * .35, () => status(`${blocks.length} blocks found`));
+  after(T * .7, () => status(`${noise.length} stray points found`));
+  after(T + .2, () => { status(`${TOTAL} nodes lit`); if (!calm) to('sweep', 0, .4); });
+  after(T + .7, () => { status('Lifting hologram'); to('wire', 1, 1.2); to('solid', 0, 1.6); to('lift', 1, 2.2); to('ground', .87, 2.2); });
+  after(T + (calm ? 1.4 : 2.9), () => { say('lifted'); controls('', btn('Pull It Apart', once(apart), 'main')); });
+}
+
+function apart() {
+  setAct(2); say('apart');
+  let gone = 0;
+  const layer = (label, key) => {
+    const b = btn(label, () => {
+      if (b.disabled) return;
+      b.disabled = true; gone++; say(key); to(key, 0, 1.5, 0, settle); to('morph', [0, .16, .4, 1][gone], gone === 3 ? 2.4 : 1.5);
+      if (gone === 3) { to('slab', .5, 2); to('ground', .92, 2); after(3.1, discovery); }
+      else $('acts').querySelector('button:not(:disabled)').focus({ preventScroll: true });
+    });
+    return b;
+  };
+  controls('three', layer('Remove Noise', 'noise'), layer('Remove Labels', 'labels'), layer('Remove Weak Signals', 'weak'));
+}
+
+function discovery() {
+  setAct(3); controls(''); say('finding'); to('names', 1, 1.2, .3);
+  after(4.2, () => say('warning'));
+  after(5.6, () => controls('', btn('Hardware Mode', once(hardware), 'main')));
+}
+
+function hardware() {
+  setAct(4); say('hardware');
+  to('names', 0, .5); to('warm', 1, 1.6); to('ringWarm', 1, 1.2); to('holo', .16, 1.4); to('slab', 0, 1); to('ground', .8, 1.4); to('atomY', 1.25, 1.4);
+  const placed = new Set();
+  const tray = PARTS.map((p, i) => {
+    const b = btn(p.name, () => {
+      if (b.disabled) return;
+      b.disabled = true; to('p' + i, 1, .9, 0, t => t);
+      if (p.key === 'coil') return level();
+      say(p.key); after(calm ? 0 : .55, () => pulse('f' + i)); done(p.key);
+    });
+    b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 34 32" aria-hidden="true">${p.icon}</svg>`);
+    return b;
+  });
+  const show = () => controls('parts', ...tray);
+  const done = key => {
+    placed.add(key);
+    if (placed.size === 5) after(2.6, () => { say('ready'); controls('', btn('Ignite the Core', once(ignite), 'main')); });
+    else tray.find(b => !b.disabled).focus({ preventScroll: true });
+  };
+  function level() {
+    say('crooked'); levelling = true;
+    const p = document.createElement('p'), s = document.createElement('input');
+    Object.assign(s, { type: 'range', id: 'tilt', min: -28, max: 28, step: 1, value: 24 }); s.setAttribute('aria-label', 'Coil tilt in degrees');
+    let hold = 0;
+    const read = () => {
+      const v = +s.value, id = ++hold; S.tilt = v;
+      const ok = Math.abs(v) <= 3;
+      p.replaceChildren(ok ? 'Hold it there' : 'Tilt ', Object.assign(document.createElement('b'), { textContent: ok ? '' : `${Math.abs(v)} degrees ${v > 0 ? 'right' : 'left'}` }));
+      if (ok) after(.45, () => { if (id === hold && levelling) lock(); }); // must rest on level
+    };
+    const nudge = d => () => { s.value = +s.value + d; read(); };
+    const lock = () => { levelling = false; to('tilt', 0, .25); to('hover', 0, .8, .1); after(calm ? .1 : .75, () => pulse('f1')); say('coil'); show(); done('coil'); };
+    const l = btn('◀', nudge(-4)), r = btn('▶', nudge(4)); l.setAttribute('aria-label', 'Tilt left'); r.setAttribute('aria-label', 'Tilt right');
+    s.addEventListener('input', read); controls('level', p, l, s, r); read();
+  }
+  show();
+}
+
+function ignite() {
+  setAct(5); say('ignite'); controls('');
+  to('holo', 1, 2.4); to('atom', .9, 1.5); to('spin', 1, 3.4); to('dark', 1, 3); to('atomY', .95, 1.5);
+  after(calm ? 1.6 : 3.7, () => {
+    if (!calm) { S.flash = 1; to('flash', 0, 1.3, 0, settle); }
+    to('core', 1, .5); to('ringWarm', 0, 1.4); say('lit');
+  });
+  after(calm ? 4 : 6.2, () => folio('folio'));
+}
+
+function folio(line) {
+  setAct(6); levelling = false; say(line);
+  const end = document.createElement('p'); end.id = 'end'; end.textContent = PERSON.end; controls('', end);
+  to('ground', .89, 1.6); to('machine', .62, 1.6); to('coreY', 1.72, 1.8); to('coreSize', .42, 1.8); to('atomY', 1.72, 1.8); to('atom', 1, 1.8);
+  to('spin', .06, 2); to('warm', .45, 2); to('dark', .5, 2); to('holo', .75, 1);
+  after(calm ? .2 : 1.5, () => {
+    to('folio', 1, .9);
+    nodeEls = PROJECTS.map(p => { const b = btn(p.name, () => openCard(p, b)); $('nodes').append(b); return b; });
+  });
+}
+
+function skip() {
+  tweens = []; timers = [];
+  crossfade();
+  Object.assign(S, { solid: 0, wire: 1, lift: 1, sweep: 0, lit: TOTAL, noise: 0, labels: 0, weak: 0, morph: 1, names: 0, slab: 0, tilt: 0, hover: 0, p0: 1, p1: 1, p2: 1, p3: 1, p4: 1, f0: 0, f1: 0, f2: 0, f3: 0, f4: 0, core: 1, flash: 0, ringWarm: 0, dark: .5, warm: .45, spin: .3, holo: .75 });
+  folio('skipped');
+}
+
+/* Project card */
+let back = null;
+function openCard(p, from) { back = from; $('card-name').textContent = p.name; $('card-a').textContent = p.lines[0]; $('card-b').textContent = p.lines[1]; $('card').hidden = false; $('card-close').focus({ preventScroll: true }); }
+function closeCard() { $('card').hidden = true; back?.focus({ preventScroll: true }); }
+$('card-close').addEventListener('click', closeCard);
+$('card').addEventListener('click', e => { if (e.target === $('card')) closeCard(); });
+addEventListener('keydown', e => { if ($('card').hidden) return; if (e.key === 'Escape') closeCard(); if (e.key === 'Tab') { e.preventDefault(); $('card-close').focus(); } });
+
+$('skip').addEventListener('click', () => { if (act === 6) { crossfade(); begin(); } else skip(); });
+function setCalm(on) {
+  calm = on; $('calm').setAttribute('aria-pressed', on); document.body.classList.toggle('calm', on);
+  if (on) { // finish running motion in one fade
+    const run = tweens; tweens = [];
+    if (run.length) crossfade();
+    for (const t of run) S[t.key] = t.value;
+    S.sweep = 0; S.flash = 0; yawV = 0; typed = text.length; paintLine();
+  }
+}
+$('calm').addEventListener('click', () => setCalm(!calm));
+
+addEventListener('resize', resize);
+new ResizeObserver(measure).observe($('panel'));
+setCalm(matchMedia('(prefers-reduced-motion: reduce)').matches);
+resize(); begin(); wake();
+}
+</script>
+</body>
+</html>

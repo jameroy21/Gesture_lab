@@ -31,3 +31,6 @@ The camera only works over HTTPS or localhost, which GitHub Pages provides.
 - First launch downloads the hand model (about 8 MB) from a CDN, then it is cached for offline use.
 - Write mode uses Tesseract.js (loaded on first use). Air handwriting is hard to read, so write large block letters.
 - Files: `js/geom.js` (gestures, smoothing, shape snap), `js/app.js` (modes, rendering, camera, voice).
+
+## Also in this repo
+[The Workshop](workshop/README.md) is a five act interactive portfolio in one HTML file. It runs on its own and shares no code with Gesture Lab.
