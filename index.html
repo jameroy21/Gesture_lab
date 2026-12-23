@@ -17,6 +17,12 @@
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="stage"></canvas>
 
+  <section id="workshop" aria-label="The Workshop" hidden>
+    <iframe id="ws-frame" title="The Workshop"></iframe>
+    <canvas id="ws-hands" aria-hidden="true"></canvas>
+    <div id="ws-bar"><button id="ws-back">Back to Lab</button><p id="ws-hint"></p></div>
+  </section>
+
   <div id="hud" hidden>
     <div id="topbar">
       <div class="brand">GESTURE<span>//</span>LAB</div>
@@ -29,6 +35,7 @@
       <button data-mode="draw" class="tab">DRAW</button>
       <button data-mode="plan" class="tab">PLAN</button>
       <button data-mode="write" class="tab">WRITE</button>
+      <button data-mode="workshop" class="tab">WORKSHOP</button>
       <span class="sep"></span>
       <button id="b-color" title="Next color"><i id="swatch"></i>COLOR</button>
       <button id="b-undo">UNDO</button>
@@ -55,6 +62,15 @@
         <li><b>FIST</b> erase strokes, or hold to delete a card</li>
         <li><b>OPEN PALM</b> pause, nothing is drawn</li>
       </ul>
+      <h2>IN THE WORKSHOP</h2>
+      <ul class="cheat">
+        <li><b>SWIPE</b> move an open hand sideways to scan, clear a layer or continue</li>
+        <li><b>PINCH</b> turn the hologram, or pick up a machine part and let go to place it</li>
+        <li><b>TILT</b> lean an open hand to level the coil</li>
+        <li><b>FIST, THEN OPEN</b> ignite the core</li>
+        <li><b>POINT AND HOLD</b> press any button</li>
+        <li><b>VOICE</b> with mic on, say what a button says</li>
+      </ul>
       <p class="fine">Tips: keep your hand 30 to 60 cm from the camera, in good light, fully in frame. Use the front camera. Write letters large. If handwriting cannot be read, it is saved as a handwritten note card. Double tap a card to type its text.</p>
       <div class="actions"><button id="help-close" class="primary">BACK TO LAB</button></div>
     </div>
@@ -63,7 +79,16 @@
   <section id="start">
     <div class="panel">
       <h1>GESTURE<span>//</span>LAB</h1>
-      <p class="tag">Draw, write and plan in the air. Your hands are the interface.</p>
+      <p class="tag">Draw, write and plan in the air. Or step into The Workshop and build a glowing core with your hands.</p>
+      <div class="actions">
+        <button id="go-shop" class="primary">THE WORKSHOP WITH HANDS</button>
+        <button id="go-shop-touch">THE WORKSHOP BY TOUCH</button>
+      </div>
+      <h2>THE LAB</h2>
+      <div class="actions lab">
+        <button id="go-cam">ENTER WITH CAMERA</button>
+        <button id="go-touch">TOUCH MODE (NO CAMERA)</button>
+      </div>
       <ul class="cheat">
         <li><b>POINT</b> index finger up to draw or write</li>
         <li><b>PINCH</b> thumb and index to grab a card</li>
@@ -73,10 +98,6 @@
         <li><b>FIST</b> erase strokes, or hold to delete a card</li>
         <li><b>VOICE</b> with mic on, say a color, a mode, "undo", "clear", or dictate a card</li>
       </ul>
-      <div class="actions">
-        <button id="go-cam" class="primary">ENTER WITH CAMERA</button>
-        <button id="go-touch">TOUCH MODE (NO CAMERA)</button>
-      </div>
       <p class="fine">Hand tracking runs on your device. Video never leaves the phone.</p>
       <p id="start-msg" class="fine"></p>
     </div>
